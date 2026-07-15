@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>建運企業 ｜ 空間合成預覽系統</title>
+<style>
+  :root{
+    --ink:#3B3024; --taupe:#B49A78; --taupe-deep:#8F7752; --cream:#F8F4EE;
+    --tint:#EFE9DE; --line:#E4DCCF; --text:#3D352B; --muted:#8A8073; --bg:#FAF7F2;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:15px;}
+  header.bar{background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:14px 22px;}
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand b{font-size:18px;letter-spacing:.5px;}.brand span{font-size:12px;color:var(--taupe);letter-spacing:2px;}
+  .brand small{font-size:12px;color:#C9BBA8;margin-left:6px;}
+  .layout{display:grid;grid-template-columns:1fr 340px;gap:20px;max-width:1240px;margin:20px auto;padding:0 18px;}
+  @media(max-width:880px){.layout{grid-template-columns:1fr;}}
+  .stage{background:var(--white,#fff);border:1px solid var(--line);border-radius:12px;padding:16px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:420px;box-shadow:0 2px 10px rgba(59,48,36,.05);}
+  .drop{border:2px dashed var(--taupe);border-radius:12px;width:100%;min-height:380px;display:flex;
+    flex-direction:column;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;text-align:center;gap:10px;padding:30px;}
+  .drop b{color:var(--taupe-deep);font-size:17px;}
+  canvas{max-width:100%;border-radius:8px;cursor:crosshair;touch-action:none;display:block;}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:10px;text-align:center;}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 2px 10px rgba(59,48,36,.05);}
+  .panel h2{margin:0 0 4px;font-size:13px;color:var(--taupe-deep);letter-spacing:1px;text-transform:uppercase;}
+  .panel .sub{font-size:12px;color:var(--muted);margin-bottom:14px;}
+  .field{margin-bottom:16px;}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:6px;}
+  select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;}
+  .sw{width:34px;height:34px;border-radius:8px;cursor:pointer;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);}
+  .sw.active{border-color:var(--taupe-deep);}
+  input[type=range]{width:100%;accent-color:var(--taupe-deep);}
+  .rowflex{display:flex;align-items:center;gap:10px;}
+  input[type=color]{width:42px;height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:2px;}
+  .val{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:42px;text-align:right;}
+  .btn{border:none;border-radius:9px;padding:11px 14px;font:inherit;font-weight:600;cursor:pointer;width:100%;margin-top:6px;}
+  .btn-primary{background:var(--taupe-deep);color:#fff;}.btn-primary:hover{background:#7a6444;}
+  .btn-ghost{background:var(--tint);color:var(--ink);}.btn-ghost:hover{background:#e3d8c6;}
+  .honest{background:#F3EFE7;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:11.5px;color:#6b6155;line-height:1.6;margin-top:6px;}
+  .btn-opt{background:linear-gradient(135deg,#7a6444,#B49A78);color:#fff;border:none;border-radius:9px;
+    padding:11px 14px;font:inherit;font-weight:700;cursor:pointer;width:100%;margin-top:6px;
+    display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s;}
+  .btn-opt:hover{opacity:.88;}
+  .btn-opt:disabled{opacity:.55;cursor:not-allowed;}
+  .btn-opt.done{background:linear-gradient(135deg,#4a7a5a,#6aaa7a);}
+  .restore-link{display:none;text-align:center;margin-top:7px;font-size:12px;color:var(--taupe-deep);
+    cursor:pointer;text-decoration:underline;}
+  .restore-link:hover{color:var(--ink);}
+  .opt-badge{display:none;position:absolute;top:10px;left:10px;background:rgba(74,122,90,.92);
+    color:#fff;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:20px;
+    letter-spacing:.5px;pointer-events:none;}
+  .opt-divider{border:none;border-top:1px solid var(--line);margin:14px 0 10px;}
+  .stage{position:relative;}
+  .btn-newphoto{display:none;margin-top:12px;background:none;border:1.5px solid var(--taupe);
+    color:var(--taupe-deep);border-radius:9px;padding:9px 20px;font:inherit;font-size:13px;
+    font-weight:600;cursor:pointer;transition:all .18s;}
+  .btn-newphoto:hover{background:var(--tint);border-color:var(--taupe-deep);}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><b>建運企業</b><span>TINTRON</span><small>空間合成預覽系統</small></div>
+  <div style="font-size:12px;color:#C9BBA8">可控疊圖 ・ Cleanseking 可琳凱</div>
+</header>
+
+<div class="layout">
+  <div class="stage" id="stage">
+    <div class="drop" id="drop">
+      <b>上傳空間照片</b>
+      <div>點此或拖曳一張窗戶／陽台照片<br>上傳後，依序點選窗框 4 個角落封閉區域</div>
+    </div>
+    <input type="file" id="file" accept="image/*" style="display:none">
+    <canvas id="cv" style="display:none"></canvas>
+    <span class="opt-badge" id="optimizeBadge">✦ 已優化</span>
+    <div class="hint" id="hint" style="display:none">依序點選窗框的 <b>4 個角落</b>，第 4 點自動封閉成四邊形覆蓋區域。</div>
+    <button class="btn-newphoto" id="newPhotoBtn">↩ 選擇新照片</button>
+    <input type="file" id="newFile" accept="image/*" style="display:none">
+  </div>
+
+  <div class="panel">
+    <h2>產品與材質</h2>
+    <div class="sub">選擇面料與顏色，即時合成預覽</div>
+
+    <div class="field">
+      <label>面料 / 產品</label>
+      <select id="fabric">
+        <option value="screen">防霾紗網（室內・近乎隱形）</option>
+        <option value="opaque">陽台・防雨不透光</option>
+        <option value="high">陽台・高遮網</option>
+        <option value="light5">陽台・防雨 5% 透光</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>面料顏色</label>
+      <div class="rowflex">
+        <input type="color" id="fabricColor" value="#9aa0a3">
+        <input type="range" id="fabricOp" min="0" max="100" value="10">
+        <span class="val" id="fabricOpV">10%</span>
+      </div>
+      <div class="sub" style="margin:6px 0 0">右側滑桿＝遮光程度</div>
+    </div>
+
+    <div class="field">
+      <label>網點質感</label>
+      <div class="rowflex">
+        <input type="range" id="meshOp" min="0" max="60" value="10">
+        <span class="val" id="meshOpV">10%</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>鋁框顏色</label>
+      <div class="swatches" id="frameSw"></div>
+      <div class="rowflex" style="margin-top:8px">
+        <input type="color" id="frameColor" value="#1d1d1f">
+        <span class="val">框寬</span>
+        <input type="range" id="frameW" min="0" max="40" value="14">
+        <span class="val" id="frameWV">14</span>
+      </div>
+    </div>
+
+    <hr class="opt-divider">
+    <button class="btn-opt" id="optimize" disabled>✦ 照片優化</button>
+    <div class="restore-link" id="restoreBtn" onclick="restoreOriginal()">還原原始照片</div>
+    <hr class="opt-divider">
+    <button class="btn btn-ghost" id="reselect">重新框選範圍</button>
+    <button class="btn btn-primary" id="download">下載合成圖</button>
+
+    <div class="honest">誠實提醒：可琳凱防霾紗網高透光、幾乎不擋窗景，合成預設用極低遮光呈現「近乎隱形」，這正是賣點。陽台面料才會明顯變深。實際質感待補正式材質樣張後更逼真。</div>
+  </div>
+</div>
+
+<script>
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const drop=document.getElementById('drop'), fileInput=document.getElementById('file'), hint=document.getElementById('hint');
+let img=null, originalImg=null, isOptimized=false, pts=[], region=null, mousePos=null, exporting=false;
+
+const PRESETS={
+  screen:{color:"#9aa0a3",op:10,mesh:10},
+  opaque:{color:"#1c1c1e",op:92,mesh:5},
+  high:{color:"#232427",op:70,mesh:18},
+  light5:{color:"#2a2b2e",op:85,mesh:10},
+};
+const FRAMES=[["深灰/鐵灰","#4b4f54"],["咖啡/古銅","#5a4636"],["米白/象牙白","#e9e4d8"],["黑","#1d1d1f"]];
+
+// frame swatches
+const fsw=document.getElementById('frameSw');
+FRAMES.forEach(([name,hex],i)=>{
+  const d=document.createElement('div');d.className='sw'+(i===3?' active':'');d.style.background=hex;d.title=name;
+  d.onclick=()=>{document.querySelectorAll('#frameSw .sw').forEach(s=>s.classList.remove('active'));d.classList.add('active');
+    document.getElementById('frameColor').value=hex;redraw();};
+  fsw.appendChild(d);
+});
+
+// inputs
+const fabric=document.getElementById('fabric'), fabricColor=document.getElementById('fabricColor'),
+  fabricOp=document.getElementById('fabricOp'), meshOp=document.getElementById('meshOp'),
+  frameColor=document.getElementById('frameColor'), frameW=document.getElementById('frameW');
+
+function syncLabels(){
+  document.getElementById('fabricOpV').textContent=fabricOp.value+'%';
+  document.getElementById('meshOpV').textContent=meshOp.value+'%';
+  document.getElementById('frameWV').textContent=frameW.value;
+}
+fabric.onchange=()=>{const p=PRESETS[fabric.value];fabricColor.value=p.color;fabricOp.value=p.op;meshOp.value=p.mesh;// ── Photo Optimization ───────────────────────────────────────────────────
+function optimizePhoto(){
+  const btn=document.getElementById('optimize');
+  btn.disabled=true; btn.textContent='處理中…';
+  // defer to let UI repaint
+  setTimeout(()=>{
+    ctx.drawImage(img,0,0,cv.width,cv.height);
+    const raw=ctx.getImageData(0,0,cv.width,cv.height);
+    const d=raw.data, n=d.length/4;
+
+    // 1. Histograms + channel averages
+    const rH=new Int32Array(256),gH=new Int32Array(256),bH=new Int32Array(256);
+    let rS=0,gS=0,bS=0;
+    for(let i=0;i<d.length;i+=4){rH[d[i]]++;rS+=d[i];gH[d[i+1]]++;gS+=d[i+1];bH[d[i+2]]++;bS+=d[i+2];}
+    const rA=rS/n, gA=gS/n, bA=bS/n;
+    const luma=(0.299*rA+0.587*gA+0.114*bA)/255;
+
+    // 2. White balance — Gray World (clamp to avoid extreme shifts)
+    const gr=(rA+gA+bA)/3;
+    const cWB=v=>Math.max(0.78,Math.min(1.38,v));
+    const rWB=cWB(gr/Math.max(rA,1)), gWB=cWB(gr/Math.max(gA,1)), bWB=cWB(gr/Math.max(bA,1));
+
+    // 3. Percentile auto-levels (1.5% – 98.5% clip)
+    function pct(h,p){const t=Math.round(n*p);let c=0;for(let i=0;i<256;i++){c+=h[i];if(c>=t)return i;}return 255;}
+    const rLo=pct(rH,.015),rHi=pct(rH,.985);
+    const gLo=pct(gH,.015),gHi=pct(gH,.985);
+    const bLo=pct(bH,.015),bHi=pct(bH,.985);
+
+    // 4. Gamma — darker image → stronger midtone lift
+    const gamma = luma<.28?.58 : luma<.38?.70 : luma<.48?.82 : luma<.58?.90 : .95;
+
+    // 5. S-curve — lift shadows, protect highlights (HDR feel)
+    function sCurve(v){
+      const x=v/255;
+      const y=x<.5 ? .5*Math.pow(2*x,.82) : 1-.5*Math.pow(2*(1-x),1.18);
+      return Math.max(0,Math.min(255,Math.round(y*255)));
+    }
+
+    // 6. Build per-channel LUT
+    function makeLUT(wb,lo,hi){
+      const lut=new Uint8Array(256), range=Math.max(hi-lo,8);
+      for(let i=0;i<256;i++){
+        let v=Math.min(255,Math.round(i*wb));      // white balance
+        v=Math.round((v-lo)/range*255);             // auto levels
+        v=Math.max(0,Math.min(255,v));
+        v=Math.round(Math.pow(v/255,gamma)*255);    // gamma
+        v=sCurve(v);                                // S-curve / HDR
+        lut[i]=v;
+      }
+      return lut;
+    }
+    const rLUT=makeLUT(rWB,rLo,rHi), gLUT=makeLUT(gWB,gLo,gHi), bLUT=makeLUT(bWB,bLo,bHi);
+
+    // 7. Apply LUT
+    for(let i=0;i<d.length;i+=4){d[i]=rLUT[d[i]];d[i+1]=gLUT[d[i+1]];d[i+2]=bLUT[d[i+2]];}
+    ctx.putImageData(raw,0,0);
+
+    // 8. Bake → update img so every future redraw() uses optimized base
+    const newImg=new Image();
+    newImg.onload=()=>{
+      img=newImg; isOptimized=true;
+      btn.textContent='✓ 已優化'; btn.classList.add('done'); btn.disabled=false;
+      document.getElementById('restoreBtn').style.display='block';
+      document.getElementById('optimizeBadge').style.display='inline-block';
+      redraw();
+    };
+    newImg.src=cv.toDataURL('image/jpeg',.95);
+  },30);
+}
+
+function restoreOriginal(){
+  img=originalImg; isOptimized=false;
+  const btn=document.getElementById('optimize');
+  btn.textContent='✦ 照片優化'; btn.classList.remove('done'); btn.disabled=false;
+  document.getElementById('restoreBtn').style.display='none';
+  document.getElementById('optimizeBadge').style.display='none';
+  redraw();
+}
+
+// ── Reset everything for a fresh photo ──────────────────────────────────
+function resetAll(){
+  // canvas & selection
+  pts=[]; region=null; mousePos=null; isOptimized=false;
+
+  // fabric panel → back to defaults
+  const defaultPreset='screen';
+  fabric.value=defaultPreset;
+  const p=PRESETS[defaultPreset];
+  fabricColor.value=p.color; fabricOp.value=p.op; meshOp.value=p.mesh;
+  frameColor.value='#1d1d1f'; frameW.value=14;
+  // reset frame swatch highlight → last one (黑)
+  document.querySelectorAll('#frameSw .sw').forEach((s,i,a)=>{
+    s.classList.toggle('active', i===a.length-1);
+  });
+  syncLabels();
+
+  // optimize button
+  const obtn=document.getElementById('optimize');
+  obtn.textContent='✦ 照片優化'; obtn.classList.remove('done'); obtn.disabled=true;
+  document.getElementById('restoreBtn').style.display='none';
+  document.getElementById('optimizeBadge').style.display='none';
+}
+
+// "選擇新照片" button → open second file input
+document.getElementById('newPhotoBtn').onclick=()=>{
+  document.getElementById('newFile').click();
+};
+document.getElementById('newFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  resetAll();
+  // reuse loadFile logic inline so originalImg is correctly set
+  const r=new FileReader();
+  r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      img=im; originalImg=im;
+      document.getElementById('optimize').disabled=false;
+      setupCanvas();
+    };
+    im.src=r.result;
+  };
+  r.readAsDataURL(f);
+  // reset input so same file can be re-selected
+  e.target.value='';
+};
+
+document.getElementById('optimize').onclick=()=>{ if(!img)return; optimizePhoto(); };
+
+syncLabels();redraw();};
+[fabricColor,fabricOp,meshOp,frameColor,frameW].forEach(el=>el.addEventListener('input',()=>{// ── Photo Optimization ───────────────────────────────────────────────────
+function optimizePhoto(){
+  const btn=document.getElementById('optimize');
+  btn.disabled=true; btn.textContent='處理中…';
+  // defer to let UI repaint
+  setTimeout(()=>{
+    ctx.drawImage(img,0,0,cv.width,cv.height);
+    const raw=ctx.getImageData(0,0,cv.width,cv.height);
+    const d=raw.data, n=d.length/4;
+
+    // 1. Histograms + channel averages
+    const rH=new Int32Array(256),gH=new Int32Array(256),bH=new Int32Array(256);
+    let rS=0,gS=0,bS=0;
+    for(let i=0;i<d.length;i+=4){rH[d[i]]++;rS+=d[i];gH[d[i+1]]++;gS+=d[i+1];bH[d[i+2]]++;bS+=d[i+2];}
+    const rA=rS/n, gA=gS/n, bA=bS/n;
+    const luma=(0.299*rA+0.587*gA+0.114*bA)/255;
+
+    // 2. White balance — Gray World (clamp to avoid extreme shifts)
+    const gr=(rA+gA+bA)/3;
+    const cWB=v=>Math.max(0.78,Math.min(1.38,v));
+    const rWB=cWB(gr/Math.max(rA,1)), gWB=cWB(gr/Math.max(gA,1)), bWB=cWB(gr/Math.max(bA,1));
+
+    // 3. Percentile auto-levels (1.5% – 98.5% clip)
+    function pct(h,p){const t=Math.round(n*p);let c=0;for(let i=0;i<256;i++){c+=h[i];if(c>=t)return i;}return 255;}
+    const rLo=pct(rH,.015),rHi=pct(rH,.985);
+    const gLo=pct(gH,.015),gHi=pct(gH,.985);
+    const bLo=pct(bH,.015),bHi=pct(bH,.985);
+
+    // 4. Gamma — darker image → stronger midtone lift
+    const gamma = luma<.28?.58 : luma<.38?.70 : luma<.48?.82 : luma<.58?.90 : .95;
+
+    // 5. S-curve — lift shadows, protect highlights (HDR feel)
+    function sCurve(v){
+      const x=v/255;
+      const y=x<.5 ? .5*Math.pow(2*x,.82) : 1-.5*Math.pow(2*(1-x),1.18);
+      return Math.max(0,Math.min(255,Math.round(y*255)));
+    }
+
+    // 6. Build per-channel LUT
+    function makeLUT(wb,lo,hi){
+      const lut=new Uint8Array(256), range=Math.max(hi-lo,8);
+      for(let i=0;i<256;i++){
+        let v=Math.min(255,Math.round(i*wb));      // white balance
+        v=Math.round((v-lo)/range*255);             // auto levels
+        v=Math.max(0,Math.min(255,v));
+        v=Math.round(Math.pow(v/255,gamma)*255);    // gamma
+        v=sCurve(v);                                // S-curve / HDR
+        lut[i]=v;
+      }
+      return lut;
+    }
+    const rLUT=makeLUT(rWB,rLo,rHi), gLUT=makeLUT(gWB,gLo,gHi), bLUT=makeLUT(bWB,bLo,bHi);
+
+    // 7. Apply LUT
+    for(let i=0;i<d.length;i+=4){d[i]=rLUT[d[i]];d[i+1]=gLUT[d[i+1]];d[i+2]=bLUT[d[i+2]];}
+    ctx.putImageData(raw,0,0);
+
+    // 8. Bake → update img so every future redraw() uses optimized base
+    const newImg=new Image();
+    newImg.onload=()=>{
+      img=newImg; isOptimized=true;
+      btn.textContent='✓ 已優化'; btn.classList.add('done'); btn.disabled=false;
+      document.getElementById('restoreBtn').style.display='block';
+      document.getElementById('optimizeBadge').style.display='inline-block';
+      redraw();
+    };
+    newImg.src=cv.toDataURL('image/jpeg',.95);
+  },30);
+}
+
+function restoreOriginal(){
+  img=originalImg; isOptimized=false;
+  const btn=document.getElementById('optimize');
+  btn.textContent='✦ 照片優化'; btn.classList.remove('done'); btn.disabled=false;
+  document.getElementById('restoreBtn').style.display='none';
+  document.getElementById('optimizeBadge').style.display='none';
+  redraw();
+}
+
+// ── Reset everything for a fresh photo ──────────────────────────────────
+function resetAll(){
+  // canvas & selection
+  pts=[]; region=null; mousePos=null; isOptimized=false;
+
+  // fabric panel → back to defaults
+  const defaultPreset='screen';
+  fabric.value=defaultPreset;
+  const p=PRESETS[defaultPreset];
+  fabricColor.value=p.color; fabricOp.value=p.op; meshOp.value=p.mesh;
+  frameColor.value='#1d1d1f'; frameW.value=14;
+  // reset frame swatch highlight → last one (黑)
+  document.querySelectorAll('#frameSw .sw').forEach((s,i,a)=>{
+    s.classList.toggle('active', i===a.length-1);
+  });
+  syncLabels();
+
+  // optimize button
+  const obtn=document.getElementById('optimize');
+  obtn.textContent='✦ 照片優化'; obtn.classList.remove('done'); obtn.disabled=true;
+  document.getElementById('restoreBtn').style.display='none';
+  document.getElementById('optimizeBadge').style.display='none';
+}
+
+// "選擇新照片" button → open second file input
+document.getElementById('newPhotoBtn').onclick=()=>{
+  document.getElementById('newFile').click();
+};
+document.getElementById('newFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  resetAll();
+  // reuse loadFile logic inline so originalImg is correctly set
+  const r=new FileReader();
+  r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      img=im; originalImg=im;
+      document.getElementById('optimize').disabled=false;
+      setupCanvas();
+    };
+    im.src=r.result;
+  };
+  r.readAsDataURL(f);
+  // reset input so same file can be re-selected
+  e.target.value='';
+};
+
+document.getElementById('optimize').onclick=()=>{ if(!img)return; optimizePhoto(); };
+
+syncLabels();redraw();}));
+
+// upload
+drop.onclick=()=>fileInput.click();
+fileInput.onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);};
+['dragover','dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();}));
+drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)loadFile(f);});
+
+function loadFile(f){
+  const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{
+    img=im; originalImg=im; isOptimized=false;
+    const obtn=document.getElementById('optimize');
+    obtn.textContent='✦ 照片優化'; obtn.classList.remove('done'); obtn.disabled=false;
+    document.getElementById('restoreBtn').style.display='none';
+    document.getElementById('optimizeBadge').style.display='none';
+    setupCanvas();
+  };im.src=r.result;};
+  r.readAsDataURL(f);
+}
+function setupCanvas(){
+  const maxW=Math.min(900,document.getElementById('stage').clientWidth-32);
+  const scale=Math.min(1,maxW/img.width);
+  cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+  drop.style.display='none'; cv.style.display='block'; hint.style.display='block';
+  pts=[]; region=null; mousePos=null;
+  document.getElementById('newPhotoBtn').style.display='inline-block';
+  updateHint();
+  redraw();
+}
+
+function updateHint(){
+  if(region){hint.innerHTML='四邊形已封閉。按「重新框選」可重來。';return;}
+  const remain=4-pts.length;
+  hint.innerHTML=remain===4
+    ?'依序點選窗框的 <b>4 個角落</b>，第 4 點自動封閉成四邊形覆蓋區域。'
+    :`已點 <b>${pts.length}/4</b>　還需再點 <b>${remain}</b> 個角落${pts.length===3?'，點下後自動封閉':''}`;
+}
+
+// ── Canvas position helper ───────────────────────────────────────────────
+function pos(e){
+  const r=cv.getBoundingClientRect();
+  const sx=cv.width/r.width, sy=cv.height/r.height;
+  return {x:(e.clientX-r.left)*sx, y:(e.clientY-r.top)*sy};
+}
+
+// ── Click to place points ────────────────────────────────────────────────
+cv.addEventListener('click',e=>{
+  if(!img||region)return;
+  pts.push(pos(e));
+  if(pts.length===4){region=[...pts];pts=[];}
+  updateHint(); redraw();
+});
+
+// ── Mouse move → preview line ────────────────────────────────────────────
+cv.addEventListener('mousemove',e=>{
+  if(!img||region)return;
+  mousePos=pos(e);
+  if(pts.length>0)redraw();
+});
+cv.addEventListener('mouseleave',()=>{mousePos=null;if(pts.length>0&&!region)redraw();});
+
+// ── Polygon path helper ──────────────────────────────────────────────────
+function hex2rgb(h){h=h.replace('#','');return[parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
+function polyPath(ps){
+  ctx.beginPath();ctx.moveTo(ps[0].x,ps[0].y);
+  for(let i=1;i<ps.length;i++)ctx.lineTo(ps[i].x,ps[i].y);
+  ctx.closePath();
+}
+function bbox(ps){
+  const xs=ps.map(p=>p.x),ys=ps.map(p=>p.y);
+  const x=Math.min(...xs),y=Math.min(...ys);
+  return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y};
+}
+
+// ── Draw fabric / mesh / frame inside the 4-point polygon ────────────────
+function drawOverlay(ps){
+  const [fr,fg,fb]=hex2rgb(fabricColor.value);
+
+  // 1. Fabric tint (clipped to polygon)
+  ctx.save();
+  polyPath(ps); ctx.clip();
+  ctx.fillStyle=`rgba(${fr},${fg},${fb},${fabricOp.value/100})`;
+  ctx.fill();
+
+  // 2. Mesh dots (clipped, drawn over bounding box)
+  const mo=meshOp.value/100;
+  if(mo>0){
+    const b=bbox(ps); const step=4;
+    ctx.fillStyle=`rgba(40,40,40,${mo})`;
+    for(let y=b.y;y<b.y+b.h;y+=step)for(let x=b.x;x<b.x+b.w;x+=step)ctx.fillRect(x,y,1,1);
+  }
+  ctx.restore();
+
+  // 3. Frame: stroke the polygon edge inward
+  const fw=parseInt(frameW.value)||0;
+  if(fw>0){
+    ctx.save();
+    polyPath(ps); ctx.clip();           // clip so outer half of stroke is hidden
+    ctx.strokeStyle=frameColor.value;
+    ctx.lineWidth=fw*2;                 // doubled → fw visible inside
+    ctx.lineJoin='miter';
+    ctx.stroke();
+    // subtle inner shadow line
+    ctx.strokeStyle='rgba(0,0,0,0.22)';
+    ctx.lineWidth=1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ── Draw in-progress selection UI ─────────────────────────────────────────
+function drawSelection(){
+  if(pts.length===0)return;
+  ctx.save();
+  // lines between placed points
+  ctx.strokeStyle='#B49A78'; ctx.lineWidth=2; ctx.setLineDash([6,5]);
+  ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+  for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
+  // preview line to mouse
+  if(mousePos){ctx.lineTo(mousePos.x,mousePos.y);}
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // dots + labels at each placed point
+  pts.forEach((p,i)=>{
+    ctx.fillStyle='#B49A78'; ctx.beginPath(); ctx.arc(p.x,p.y,6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(p.x,p.y,4.5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#3B3024'; ctx.font='bold 12px Arial';
+    ctx.fillText(String(i+1),p.x+9,p.y-6);
+  });
+  // ghost dot at mouse
+  if(mousePos&&pts.length<4){
+    ctx.strokeStyle='#B49A78'; ctx.lineWidth=1.5; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(mousePos.x,mousePos.y,5,0,Math.PI*2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ── Main redraw ───────────────────────────────────────────────────────────
+function redraw(){
+  if(!img)return;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.drawImage(img,0,0,cv.width,cv.height);
+  if(region&&!exporting)drawOverlay(region);
+  if(region&&exporting)drawOverlay(region);
+  if(!region)drawSelection();
+}
+
+document.getElementById('reselect').onclick=()=>{pts=[];region=null;mousePos=null;updateHint();redraw();};
+document.getElementById('download').onclick=()=>{
+  if(!img){alert('請先上傳照片');return;}
+  if(!region){alert('請先完成 4 點框選');return;}
+  exporting=true;redraw();
+  const a=document.createElement('a');a.download='合成預覽_建運.png';a.href=cv.toDataURL('image/png');a.click();
+  exporting=false;redraw();
+};
+// ── Photo Optimization ───────────────────────────────────────────────────
+function optimizePhoto(){
+  const btn=document.getElementById('optimize');
+  btn.disabled=true; btn.textContent='處理中…';
+  // defer to let UI repaint
+  setTimeout(()=>{
+    ctx.drawImage(img,0,0,cv.width,cv.height);
+    const raw=ctx.getImageData(0,0,cv.width,cv.height);
+    const d=raw.data, n=d.length/4;
+
+    // 1. Histograms + channel averages
+    const rH=new Int32Array(256),gH=new Int32Array(256),bH=new Int32Array(256);
+    let rS=0,gS=0,bS=0;
+    for(let i=0;i<d.length;i+=4){rH[d[i]]++;rS+=d[i];gH[d[i+1]]++;gS+=d[i+1];bH[d[i+2]]++;bS+=d[i+2];}
+    const rA=rS/n, gA=gS/n, bA=bS/n;
+    const luma=(0.299*rA+0.587*gA+0.114*bA)/255;
+
+    // 2. White balance — Gray World (clamp to avoid extreme shifts)
+    const gr=(rA+gA+bA)/3;
+    const cWB=v=>Math.max(0.78,Math.min(1.38,v));
+    const rWB=cWB(gr/Math.max(rA,1)), gWB=cWB(gr/Math.max(gA,1)), bWB=cWB(gr/Math.max(bA,1));
+
+    // 3. Percentile auto-levels (1.5% – 98.5% clip)
+    function pct(h,p){const t=Math.round(n*p);let c=0;for(let i=0;i<256;i++){c+=h[i];if(c>=t)return i;}return 255;}
+    const rLo=pct(rH,.015),rHi=pct(rH,.985);
+    const gLo=pct(gH,.015),gHi=pct(gH,.985);
+    const bLo=pct(bH,.015),bHi=pct(bH,.985);
+
+    // 4. Gamma — darker image → stronger midtone lift
+    const gamma = luma<.28?.58 : luma<.38?.70 : luma<.48?.82 : luma<.58?.90 : .95;
+
+    // 5. S-curve — lift shadows, protect highlights (HDR feel)
+    function sCurve(v){
+      const x=v/255;
+      const y=x<.5 ? .5*Math.pow(2*x,.82) : 1-.5*Math.pow(2*(1-x),1.18);
+      return Math.max(0,Math.min(255,Math.round(y*255)));
+    }
+
+    // 6. Build per-channel LUT
+    function makeLUT(wb,lo,hi){
+      const lut=new Uint8Array(256), range=Math.max(hi-lo,8);
+      for(let i=0;i<256;i++){
+        let v=Math.min(255,Math.round(i*wb));      // white balance
+        v=Math.round((v-lo)/range*255);             // auto levels
+        v=Math.max(0,Math.min(255,v));
+        v=Math.round(Math.pow(v/255,gamma)*255);    // gamma
+        v=sCurve(v);                                // S-curve / HDR
+        lut[i]=v;
+      }
+      return lut;
+    }
+    const rLUT=makeLUT(rWB,rLo,rHi), gLUT=makeLUT(gWB,gLo,gHi), bLUT=makeLUT(bWB,bLo,bHi);
+
+    // 7. Apply LUT
+    for(let i=0;i<d.length;i+=4){d[i]=rLUT[d[i]];d[i+1]=gLUT[d[i+1]];d[i+2]=bLUT[d[i+2]];}
+    ctx.putImageData(raw,0,0);
+
+    // 8. Bake → update img so every future redraw() uses optimized base
+    const newImg=new Image();
+    newImg.onload=()=>{
+      img=newImg; isOptimized=true;
+      btn.textContent='✓ 已優化'; btn.classList.add('done'); btn.disabled=false;
+      document.getElementById('restoreBtn').style.display='block';
+      document.getElementById('optimizeBadge').style.display='inline-block';
+      redraw();
+    };
+    newImg.src=cv.toDataURL('image/jpeg',.95);
+  },30);
+}
+
+function restoreOriginal(){
+  img=originalImg; isOptimized=false;
+  const btn=document.getElementById('optimize');
+  btn.textContent='✦ 照片優化'; btn.classList.remove('done'); btn.disabled=false;
+  document.getElementById('restoreBtn').style.display='none';
+  document.getElementById('optimizeBadge').style.display='none';
+  redraw();
+}
+
+// ── Reset everything for a fresh photo ──────────────────────────────────
+function resetAll(){
+  // canvas & selection
+  pts=[]; region=null; mousePos=null; isOptimized=false;
+
+  // fabric panel → back to defaults
+  const defaultPreset='screen';
+  fabric.value=defaultPreset;
+  const p=PRESETS[defaultPreset];
+  fabricColor.value=p.color; fabricOp.value=p.op; meshOp.value=p.mesh;
+  frameColor.value='#1d1d1f'; frameW.value=14;
+  // reset frame swatch highlight → last one (黑)
+  document.querySelectorAll('#frameSw .sw').forEach((s,i,a)=>{
+    s.classList.toggle('active', i===a.length-1);
+  });
+  syncLabels();
+
+  // optimize button
+  const obtn=document.getElementById('optimize');
+  obtn.textContent='✦ 照片優化'; obtn.classList.remove('done'); obtn.disabled=true;
+  document.getElementById('restoreBtn').style.display='none';
+  document.getElementById('optimizeBadge').style.display='none';
+}
+
+// "選擇新照片" button → open second file input
+document.getElementById('newPhotoBtn').onclick=()=>{
+  document.getElementById('newFile').click();
+};
+document.getElementById('newFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  resetAll();
+  // reuse loadFile logic inline so originalImg is correctly set
+  const r=new FileReader();
+  r.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      img=im; originalImg=im;
+      document.getElementById('optimize').disabled=false;
+      setupCanvas();
+    };
+    im.src=r.result;
+  };
+  r.readAsDataURL(f);
+  // reset input so same file can be re-selected
+  e.target.value='';
+};
+
+document.getElementById('optimize').onclick=()=>{ if(!img)return; optimizePhoto(); };
+
+syncLabels();
+</script>
+
+</body>
+</html>
